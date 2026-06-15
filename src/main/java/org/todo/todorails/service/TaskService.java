@@ -243,4 +243,16 @@ public class TaskService {
         return taskRepository.countByCompleted(completedStatus);
 
     }
+
+    public int countByCompletedForCurrentUser(boolean completedStatus) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
+        User user = userRepository.findByUsername(username);
+
+        if (user == null) {
+            return 0;
+        }
+
+        return taskRepository.countByUserAndCompleted(user, completedStatus);
+    }
 }

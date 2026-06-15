@@ -33,7 +33,7 @@ public class TaskController {
                          object with the attribute name "todaysTasks"
                         using the method "addAttribute".
          **/
-        model.addAttribute(todayTasks);
+        model.addAttribute("todayTasks", todayTasks);
 
 
         // Fetch all tasks for the current user, sorted by due date
@@ -57,8 +57,8 @@ public class TaskController {
          *                ii. pendingCount - replace 0 with a call to the method countByCompleted
          *                                    of the taskService with the parameter false.
          **/
-        model.addAttribute("completedCount", taskService.countByCompleted(true));
-        model.addAttribute("pendingCount",taskService.countByCompleted(false));
+        model.addAttribute("completedCount", taskService.countByCompletedForCurrentUser(true));
+        model.addAttribute("pendingCount",taskService.countByCompletedForCurrentUser(false));
 
         return "dashboard";
     }
@@ -93,7 +93,7 @@ public class TaskController {
     public String saveTask(@ModelAttribute("task") Task task, Model model, RedirectAttributes redirectAttributes) {
         try {
             /** TODO 11: call the "saveTask" method of the "taskService" to save the task object passed **/
-            saveTask(task,model,redirectAttributes);
+            taskService.saveTask(task);
             redirectAttributes.addFlashAttribute("successMessage", "Task added successfully!");
             return "redirect:/dashboard";
         } catch (Exception e) {
@@ -140,7 +140,7 @@ public class TaskController {
     }
 
     @PostMapping("/task/edittask")
-    public String editTaskForm(@RequestParam("taskId") Long taskId, Model model) {
+    public String editTaskForm(@RequestParam("taskId") Long taskId, Model model, RedirectAttributes redirectAttributes) {
 
         // Fetch the task
         Task task = taskService.getTaskById(taskId);
@@ -148,7 +148,8 @@ public class TaskController {
         if (task != null) {
             model.addAttribute("task", task);
         } else {
-            model.addAttribute("error", "No task to display.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Task not found or already completed.");
+            return "redirect:/dashboard";
         }
 
         return "edittask";
@@ -158,8 +159,12 @@ public class TaskController {
     @PostMapping("/updatetask")
     public String updateTask(@ModelAttribute("task") Task task, RedirectAttributes redirectAttributes) {
         try {
-            taskService.updateTaskForUser(task);
-            redirectAttributes.addFlashAttribute("successMessage", "Task updated successfully!");
+            boolean updated = taskService.updateTaskForUser(task);
+            if (updated) {
+                redirectAttributes.addFlashAttribute("successMessage", "Task updated successfully!");
+            } else {
+                redirectAttributes.addFlashAttribute("errorMessage", "Task not found or cannot be updated by user.");
+            }
             return "redirect:/dashboard";
         } catch (Exception e) {
             System.out.println("Error : " + e);

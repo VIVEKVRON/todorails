@@ -32,4 +32,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      **/
     int countByCompleted(boolean completed);
 
+    int countByUserAndCompleted(User user, boolean completed);
+
 }
